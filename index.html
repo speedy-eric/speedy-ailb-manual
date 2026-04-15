@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI LB 매뉴얼 | 스피디</title>
+<meta name="description" content="스피디 AI LB(AI Load Balancer) 서비스 셋업 가이드. 계정 관리부터 라우팅 정책, 통계, 퍼지 API까지 8개 장 구성의 공식 매뉴얼입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --grad-l:#0792CD;--grad-r:#1F2CBE;
+  --accent:#00A9FF;--accent2:#1759C4;
+  --bg:#F4F6F8;--surface:#fff;--border:#DDE3EA;
+  --text:#1a1a2e;--text-sub:#4a5568;--text-dim:#a0aec0;
+  --card-bg:#fff;--card-hover:#f8fafc;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.7;
+  min-height:100vh;
+}
+.hero{
+  background:linear-gradient(135deg,var(--grad-l) 0%,var(--grad-r) 100%);
+  color:#fff;padding:60px 24px 72px;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.1) 0%,transparent 50%);
+}
+.hero-inner{max-width:1100px;margin:0 auto;position:relative;}
+.hero .eyebrow{
+  display:inline-block;background:rgba(255,255,255,.15);
+  padding:6px 14px;border-radius:999px;font-size:12.5px;
+  font-weight:600;letter-spacing:.04em;margin-bottom:18px;
+  backdrop-filter:blur(8px);
+}
+.hero h1{
+  font-size:40px;font-weight:800;line-height:1.25;
+  letter-spacing:-0.02em;margin-bottom:12px;
+}
+.hero p{
+  font-size:16px;color:rgba(255,255,255,.85);
+  max-width:640px;line-height:1.7;
+}
+.hero .meta{
+  display:flex;gap:20px;margin-top:24px;font-size:13.5px;
+  color:rgba(255,255,255,.85);flex-wrap:wrap;
+}
+.hero .meta span{display:flex;align-items:center;gap:6px;}
+.hero .meta strong{color:#fff;font-weight:600;}
+
+.wrap{max-width:1100px;margin:0 auto;padding:48px 24px 80px;}
+
+.section-title{
+  font-size:14px;font-weight:700;color:var(--accent2);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;
+}
+.section-subtitle{
+  font-size:26px;font-weight:800;color:var(--text);
+  letter-spacing:-0.02em;margin-bottom:36px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:18px;
+}
+.card{
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:14px;padding:26px 24px;
+  transition:all .25s;cursor:pointer;
+  display:flex;flex-direction:column;
+  text-decoration:none;color:inherit;
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--grad-l),var(--grad-r));
+  opacity:0;transition:opacity .25s;
+}
+.card:hover{
+  border-color:var(--accent);
+  transform:translateY(-3px);
+  box-shadow:0 10px 28px rgba(7,146,205,.15),0 2px 6px rgba(0,0,0,.04);
+}
+.card:hover::before{opacity:1;}
+
+.card-num{
+  font-size:11px;font-weight:700;color:var(--accent2);
+  background:rgba(23,89,196,.08);padding:3px 10px;border-radius:999px;
+  letter-spacing:.08em;margin-bottom:14px;align-self:flex-start;
+}
+.card-title{
+  font-size:17px;font-weight:700;color:var(--text);
+  letter-spacing:-0.015em;margin-bottom:8px;line-height:1.4;
+}
+.card-desc{
+  font-size:13.5px;color:var(--text-sub);line-height:1.65;
+  flex-grow:1;margin-bottom:14px;
+}
+.card-arrow{
+  display:flex;align-items:center;gap:4px;
+  font-size:13px;font-weight:600;color:var(--accent);
+  transition:gap .2s;
+}
+.card:hover .card-arrow{gap:8px;}
+
+.footer{
+  border-top:1px solid var(--border);margin-top:48px;
+  padding-top:28px;font-size:13px;color:var(--text-dim);
+  text-align:center;line-height:1.8;
+}
+.footer a{color:var(--accent2);text-decoration:none;}
+.footer a:hover{text-decoration:underline;}
+
+@media (max-width:640px){
+  .hero{padding:44px 20px 52px;}
+  .hero h1{font-size:28px;}
+  .hero p{font-size:14.5px;}
+  .wrap{padding:36px 18px 60px;}
+  .section-subtitle{font-size:22px;}
+  .card{padding:22px 20px;}
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="eyebrow">SPEEDY · OFFICIAL MANUAL</span>
+    <h1>AI LB 서비스 셋업 가이드</h1>
+    <p>스피디 AI Load Balancer 서비스의 공식 설정 매뉴얼입니다. 계정 관리부터 라우팅 정책·통계·통합 퍼지 API까지 8개 장으로 구성되어 있습니다.</p>
+    <div class="meta">
+      <span>📘 <strong>8개 장 구성</strong></span>
+      <span>🗓️ <strong>v2026.04</strong></span>
+      <span>🔧 <strong>관리자 / 개발자용</strong></span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="section-title">목차 · Table of Contents</div>
+  <div class="section-subtitle">필요한 장부터 선택해서 열람하세요</div>
+
+  <div class="grid">
+
+    <a class="card" href="01-overview.html">
+      <span class="card-num">01</span>
+      <h3 class="card-title">개요</h3>
+      <p class="card-desc">AI LB 서비스 전반 소개와 아키텍처 개요. 도입 전 반드시 읽어야 할 시작점.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="02-account-management.html">
+      <span class="card-num">02</span>
+      <h3 class="card-title">계정 관리</h3>
+      <p class="card-desc">AI LB 콘솔 계정 생성·권한 설정·팀원 관리 방법.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="03-aws-assume-role.html">
+      <span class="card-num">03</span>
+      <h3 class="card-title">AWS Assume Role</h3>
+      <p class="card-desc">AWS 계정 연동을 위한 IAM Assume Role 설정 절차와 권한 구성 가이드.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="04-dns-management.html">
+      <span class="card-num">04</span>
+      <h3 class="card-title">DNS 관리</h3>
+      <p class="card-desc">도메인·서브도메인 등록, DNS 레코드 관리, 헬스체크 연동 방법.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="05-cdn-purge.html">
+      <span class="card-num">05</span>
+      <h3 class="card-title">CDN Purge</h3>
+      <p class="card-desc">연동된 CDN 캐시 퍼지 요청·실행·결과 확인 전체 워크플로우.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="06-routing-policy.html">
+      <span class="card-num">06</span>
+      <h3 class="card-title">라우팅 정책</h3>
+      <p class="card-desc">가중치·장애조치·지역 기반 등 다양한 트래픽 라우팅 정책 설정 가이드.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="07-statistics.html">
+      <span class="card-num">07</span>
+      <h3 class="card-title">통계</h3>
+      <p class="card-desc">트래픽·요청 수·오리진 상태 등 실시간·누적 통계 확인 방법.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+    <a class="card" href="08-purge-api.html">
+      <span class="card-num">08</span>
+      <h3 class="card-title">통합 퍼지 API</h3>
+      <p class="card-desc">여러 CDN을 한 번에 퍼지하는 통합 API 사용법과 호출 예시.</p>
+      <span class="card-arrow">읽어보기 →</span>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    © 2026 (주)스피디 · AI Load Balancer<br>
+    문의: <a href="https://www.speedykorea.com/contact" target="_blank" rel="noopener">speedykorea.com/contact</a>
+  </div>
+</main>
+
+</body>
+</html>
